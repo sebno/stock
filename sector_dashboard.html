@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="섹터 대시보드">
+<title>글로벌 섹터 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --up: #00b87a;
+    --down: #f04452;
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --border: rgba(0,0,0,0.08);
+    --txt: #1d1d1f;
+    --txt2: #6e6e73;
+    --txt3: #aeaeb2;
+    --accent: #0071e3;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --border: rgba(255,255,255,0.1);
+      --txt: #f5f5f7;
+      --txt2: #98989d;
+      --txt3: #48484a;
+      --accent: #2997ff;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--txt);
+    min-height: 100vh;
+    padding-bottom: calc(80px + var(--safe-bottom));
+  }
+
+  /* 상단 헤더 */
+  .header {
+    background: var(--card);
+    border-bottom: 0.5px solid var(--border);
+    padding: 52px 20px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .header p { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+
+  /* 탭바 */
+  .tabbar {
+    display: flex;
+    background: var(--card);
+    border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 90px;
+    z-index: 99;
+  }
+  .tabbar button {
+    flex: 1;
+    padding: 12px 0;
+    font-size: 14px;
+    font-weight: 400;
+    font-family: inherit;
+    background: transparent;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    color: var(--txt2);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tabbar button.on {
+    font-weight: 700;
+    color: var(--txt);
+    border-bottom-color: var(--accent);
+  }
+
+  .content { padding: 16px 16px 0; }
+
+  /* 지수 카드 스크롤 */
+  .idx-scroll {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 20px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .idx-scroll::-webkit-scrollbar { display: none; }
+  .idx-item {
+    flex: 0 0 auto;
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    min-width: 120px;
+    text-decoration: none;
+    display: block;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: opacity .15s;
+  }
+  .idx-item:active { opacity: 0.7; }
+  .idx-item .lbl { font-size: 11px; color: var(--txt2); margin-bottom: 4px; }
+  .idx-item .sym { font-size: 15px; font-weight: 700; color: var(--txt); }
+  .idx-item .link { font-size: 10px; color: var(--accent); margin-top: 4px; }
+
+  /* 섹션 제목 */
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--txt2);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 10px;
+  }
+
+  /* 필터 */
+  .filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 14px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .ftag {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--txt2);
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .ftag.on {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* 섹터 카드 */
+  .sector-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+  .scard {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-decoration: none;
+    display: block;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    transition: opacity .15s;
+    -webkit-user-select: none;
+  }
+  .scard:active { opacity: 0.75; }
+  .scard-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+  .scard-left .name { font-size: 16px; font-weight: 700; color: var(--txt); }
+  .scard-left .en { font-size: 11px; color: var(--txt2); margin-top: 2px; }
+  .scard-right { text-align: right; }
+  .ytd {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .ytd.up { color: var(--up); }
+  .ytd.dn { color: var(--down); }
+  .etf-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .etf-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--txt2);
+    background: var(--bg);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .scard-desc { font-size: 12px; color: var(--txt2); line-height: 1.5; margin-bottom: 6px; }
+  .scard-stocks { font-size: 11px; color: var(--txt3); }
+  .scard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--border);
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* 바 차트 영역 */
+  .chart-section { margin-bottom: 24px; }
+  .chart-box {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .chart-box h3 { font-size: 13px; font-weight: 700; margin-bottom: 14px; }
+
+  /* 하단 고정 탭 (iOS 홈 인디케이터 대응) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid var(--border);
+    padding: 10px 0 calc(10px + var(--safe-bottom));
+    display: flex;
+    z-index: 200;
+  }
+  @media (prefers-color-scheme: dark) {
+    .bottom-nav { background: rgba(28,28,30,0.85); }
+  }
+  .bnav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-family: inherit;
+    font-weight: 500;
+    color: var(--txt2);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color .2s;
+  }
+  .bnav-btn.on { color: var(--accent); }
+  .bnav-icon { font-size: 20px; line-height: 1; }
+
+  /* 범례 */
+  .legend { display: flex; gap: 16px; font-size: 11px; color: var(--txt2); margin-bottom: 8px; }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  /* 주의 문구 */
+  .disclaimer {
+    font-size: 11px;
+    color: var(--txt3);
+    line-height: 1.6;
+    padding: 12px 16px 0;
+    text-align: center;
+  }
+
+  /* 업데이트 타임스탬프 바 */
+  .ts-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border-bottom: 0.5px solid var(--border);
+    padding: 7px 20px;
+    position: sticky;
+    top: 126px;
+    z-index: 98;
+    gap: 10px;
+  }
+  .ts-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    color: var(--txt2);
+    min-width: 0;
+  }
+  .ts-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--up);
+    flex-shrink: 0;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.85); }
+  }
+  .ts-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ts-text strong { font-weight: 700; color: var(--txt); }
+  .ts-refresh {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 20px;
+    padding: 4px 12px;
+    cursor: pointer;
+    transition: opacity .15s;
+    white-space: nowrap;
+  }
+  .ts-refresh:active { opacity: 0.6; }
+
+  /* 반응형 - 태블릿 이상 */
+  @media (min-width: 640px) {
+    .content { padding: 20px 24px 0; max-width: 720px; margin: 0 auto; }
+    .sector-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌐 섹터 대시보드</h1>
+  <p>Google Finance 연동 · 카드 탭하면 실시간 시세로 이동</p>
+</div>
+
+<div class="tabbar">
+  <button class="on" id="tabUS" onclick="sw('us')">🇺🇸 미국 S&amp;P 500</button>
+  <button id="tabKR" onclick="sw('kr')">🇰🇷 한국 KOSPI</button>
+</div>
+
+<div class="ts-bar" id="tsBar">
+  <div class="ts-left">
+    <span class="ts-dot"></span>
+    <span class="ts-text" id="tsText">페이지 로드 중...</span>
+  </div>
+  <button class="ts-refresh" onclick="refreshTs()">↻ 새로고침</button>
+</div>
+
+<div class="content">
+  <div class="idx-scroll" id="idxScroll"></div>
+
+  <div class="sec-title">섹터별 현황</div>
+  <div class="filters" id="filters"></div>
+  <div class="sector-list" id="sectorList"></div>
+
+  <div class="chart-section">
+    <div class="chart-box">
+      <h3 id="chartTitle">섹터 YTD 수익률 비교 (참고용)</h3>
+      <div class="legend">
+        <span><span class="dot" style="background:#00b87a"></span>상승</span>
+        <span><span class="dot" style="background:#f04452"></span>하락</span>
+      </div>
+      <div style="position:relative;height:340px">
+        <canvas id="bc" role="img" aria-label="섹터별 수익률 바 차트"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <p class="disclaimer" id="disclaimer"></p>
+</div>
+
+<nav class="bottom-nav">
+  <button class="bnav-btn on" id="bnUS" onclick="sw('us')">
+    <span class="bnav-icon">🇺🇸</span>미국
+  </button>
+  <button class="bnav-btn" id="bnKR" onclick="sw('kr')">
+    <span class="bnav-icon">🇰🇷</span>한국
+  </button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA = {
+  us: {
+    indices: [
+      {lbl:'S&P 500',sym:'SPY',gf:'https://www.google.com/finance/quote/SPY:NYSEARCA'},
+      {lbl:'NASDAQ 100',sym:'QQQ',gf:'https://www.google.com/finance/quote/QQQ:NASDAQ'},
+      {lbl:'다우존스',sym:'DIA',gf:'https://www.google.com/finance/quote/DIA:NYSEARCA'},
+      {lbl:'Russell 2000',sym:'IWM',gf:'https://www.google.com/finance/quote/IWM:NYSEARCA'},
+      {lbl:'VIX 공포지수',sym:'^VIX',gf:'https://www.google.com/finance/quote/VIX:INDEXCBOE'},
+    ],
+    sectors: [
+      {name:'정보기술',en:'Information Technology',etf:'XLK',tag:'성장',desc:'소프트웨어·반도체·IT서비스',stocks:'AAPL MSFT NVDA AVGO',ytd:18.2,gf:'https://www.google.com/finance/quote/XLK:NYSEARCA'},
+      {name:'통신서비스',en:'Communication Services',etf:'XLC',tag:'성장',desc:'미디어·인터넷·통신',stocks:'META GOOGL NFLX DIS',ytd:9.3,gf:'https://www.google.com/finance/quote/XLC:NYSEARCA'},
+      {name:'금융',en:'Financials',etf:'XLF',tag:'경기순환',desc:'은행·보험·자산운용',stocks:'BRK/B JPM V MA',ytd:12.5,gf:'https://www.google.com/finance/quote/XLF:NYSEARCA'},
+      {name:'임의소비재',en:'Consumer Discret.',etf:'XLY',tag:'경기순환',desc:'자동차·소매·호텔·미디어',stocks:'AMZN TSLA HD MCD',ytd:6.8,gf:'https://www.google.com/finance/quote/XLY:NYSEARCA'},
+      {name:'산업재',en:'Industrials',etf:'XLI',tag:'경기순환',desc:'항공우주·운송·기계',stocks:'GE RTX CAT UNP',ytd:3.9,gf:'https://www.google.com/finance/quote/XLI:NYSEARCA'},
+      {name:'필수소비재',en:'Consumer Staples',etf:'XLP',tag:'방어',desc:'식품·음료·생활용품',stocks:'PG KO PEP COST',ytd:2.3,gf:'https://www.google.com/finance/quote/XLP:NYSEARCA'},
+      {name:'유틸리티',en:'Utilities',etf:'XLU',tag:'방어',desc:'전력·가스·수도 공기업',stocks:'NEE DUK SO AEP',ytd:5.7,gf:'https://www.google.com/finance/quote/XLU:NYSEARCA'},
+      {name:'부동산',en:'Real Estate',etf:'XLRE',tag:'방어',desc:'리츠(REITs)·부동산관리',stocks:'PLD AMT EQIX SPG',ytd:1.2,gf:'https://www.google.com/finance/quote/XLRE:NYSEARCA'},
+      {name:'헬스케어',en:'Health Care',etf:'XLV',tag:'헬스케어',desc:'제약·의료기기·바이오텍',stocks:'LLY UNH JNJ ABBV',ytd:-4.1,gf:'https://www.google.com/finance/quote/XLV:NYSEARCA'},
+      {name:'소재',en:'Materials',etf:'XLB',tag:'원자재',desc:'화학·광업·포장재·철강',stocks:'LIN APD ECL NEM',ytd:-5.6,gf:'https://www.google.com/finance/quote/XLB:NYSEARCA'},
+      {name:'에너지',en:'Energy',etf:'XLE',tag:'원자재',desc:'정유·가스·신재생에너지',stocks:'XOM CVX EOG SLB',ytd:-8.4,gf:'https://www.google.com/finance/quote/XLE:NYSEARCA'},
+    ],
+    chartTitle:'섹터 ETF YTD 수익률 (참고용, %)',
+    disclaimer:'※ YTD 수익률은 참고용 수치입니다. 각 카드를 탭하면 Google Finance에서 실시간 시세를 확인할 수 있습니다. 미국 시장: ET 기준 09:30–16:00.',
+  },
+  kr: {
+    indices: [
+      {lbl:'KOSPI',sym:'KOSPI',gf:'https://www.google.com/finance/quote/KOSPI:INDEXKRX'},
+      {lbl:'KOSDAQ',sym:'KOSDAQ',gf:'https://www.google.com/finance/quote/KOSDAQ:INDEXKRX'},
+      {lbl:'KOSPI 200 ETF',sym:'069500',gf:'https://www.google.com/finance/quote/069500:KRX'},
+      {lbl:'삼성전자',sym:'005930',gf:'https://www.google.com/finance/quote/005930:KRX'},
+      {lbl:'원/달러 환율',sym:'KRW/USD',gf:'https://www.google.com/finance/quote/KRW-USD'},
+    ],
+    sectors: [
+      {name:'금융·은행',en:'Finance',etf:'139270',tag:'금융',desc:'은행·증권·보험·카드',stocks:'KB금융 신한지주 하나금융',ytd:14.2,gf:'https://www.google.com/finance/quote/139270:KRX'},
+      {name:'바이오·제약',en:'Bio / Pharma',etf:'227540',tag:'헬스케어',desc:'바이오텍·제약·의료기기',stocks:'삼성바이오 셀트리온 유한양행',ytd:8.4,gf:'https://www.google.com/finance/quote/227540:KRX'},
+      {name:'엔터·미디어',en:'Entertainment',etf:'035420',tag:'콘텐츠',desc:'K-pop·드라마·게임·OTT',stocks:'에스엠 하이브 카카오',ytd:3.6,gf:'https://www.google.com/finance/quote/035420:KRX'},
+      {name:'통신',en:'Telecom',etf:'017670',tag:'인프라',desc:'이동통신·유선·인터넷 인프라',stocks:'SK텔레콤 KT LG유플러스',ytd:6.2,gf:'https://www.google.com/finance/quote/017670:KRX'},
+      {name:'자동차',en:'Automobiles',etf:'005380',tag:'경기순환',desc:'완성차·부품·전기차',stocks:'현대차 기아 현대모비스',ytd:-6.1,gf:'https://www.google.com/finance/quote/005380:KRX'},
+      {name:'철강',en:'Steel',etf:'005490',tag:'소재',desc:'열연·냉연·특수강',stocks:'POSCO홀딩스 현대제철 세아베스틸',ytd:-7.3,gf:'https://www.google.com/finance/quote/005490:KRX'},
+      {name:'화학·소재',en:'Chemicals',etf:'051910',tag:'소재',desc:'석유화학·정밀화학·고기능소재',stocks:'LG화학 롯데케미칼 금호석유',ytd:-9.8,gf:'https://www.google.com/finance/quote/051910:KRX'},
+      {name:'반도체',en:'Semiconductors',etf:'091160',tag:'IT',desc:'메모리·파운드리·장비',stocks:'삼성전자 SK하이닉스 한미반도체',ytd:-12.3,gf:'https://www.google.com/finance/quote/091160:KRX'},
+      {name:'건설·부동산',en:'Construction',etf:'000720',tag:'경기순환',desc:'주거·토목·해외건설·리츠',stocks:'현대건설 GS건설 DL이앤씨',ytd:-15.1,gf:'https://www.google.com/finance/quote/000720:KRX'},
+      {name:'2차전지',en:'Battery / EV',etf:'305720',tag:'신성장',desc:'배터리 셀·소재·충전 인프라',stocks:'LG에너지솔루션 삼성SDI SK이노',ytd:-18.7,gf:'https://www.google.com/finance/quote/305720:KRX'},
+    ],
+    chartTitle:'한국 섹터 YTD 수익률 (참고용, %)',
+    disclaimer:'※ YTD 수익률은 참고용 수치입니다. 각 카드를 탭하면 Google Finance에서 실시간 시세를 확인할 수 있습니다. 한국 시장: KST 기준 09:00–15:30.',
+  }
+};
+
+const TAG_COLORS = {
+  '성장':   {bg:'#e3f0ff',txt:'#0055b3'},
+  '방어':   {bg:'#e3f5ec',txt:'#1a6e3c'},
+  '경기순환':{bg:'#fff4e0',txt:'#8a4d00'},
+  '원자재': {bg:'#ffeee8',txt:'#8a2e0e'},
+  'IT':     {bg:'#ede9ff',txt:'#4a2fbf'},
+  '신성장': {bg:'#e0f5ee',txt:'#0a5c3e'},
+  '헬스케어':{bg:'#fce8f0',txt:'#8a1a44'},
+  '금융':   {bg:'#e3f0ff',txt:'#0055b3'},
+  '소재':   {bg:'#f0efeb',txt:'#4a4844'},
+  '콘텐츠': {bg:'#fce8f0',txt:'#8a1a44'},
+  '인프라': {bg:'#e3f5ec',txt:'#1a6e3c'},
+};
+
+let cur = 'us', activeTag = '전체', barChart = null;
+
+function sw(tab) {
+  cur = tab; activeTag = '전체';
+  document.getElementById('tabUS').classList.toggle('on', tab==='us');
+  document.getElementById('tabKR').classList.toggle('on', tab==='kr');
+  document.getElementById('bnUS').classList.toggle('on', tab==='us');
+  document.getElementById('bnKR').classList.toggle('on', tab==='kr');
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function render() {
+  const d = DATA[cur];
+  // 지수
+  document.getElementById('idxScroll').innerHTML = d.indices.map(i =>
+    `<a class="idx-item" href="${i.gf}" target="_blank">
+      <div class="lbl">${i.lbl}</div>
+      <div class="sym">${i.sym}</div>
+      <div class="link">Google Finance ↗</div>
+    </a>`).join('');
+  // 필터
+  const tags = ['전체', ...new Set(d.sectors.map(s => s.tag))];
+  document.getElementById('filters').innerHTML = tags.map(t =>
+    `<button class="ftag${t===activeTag?' on':''}" onclick="setTag('${t}')">${t}</button>`).join('');
+  // 섹터 카드
+  renderCards(d.sectors);
+  // 차트
+  document.getElementById('chartTitle').textContent = d.chartTitle;
+  renderChart(d.sectors);
+  // 주의문구
+  document.getElementById('disclaimer').textContent = d.disclaimer;
+}
+
+function setTag(t) {
+  activeTag = t;
+  const d = DATA[cur];
+  document.getElementById('filters').innerHTML =
+    ['전체', ...new Set(d.sectors.map(s => s.tag))].map(tag =>
+      `<button class="ftag${tag===activeTag?' on':''}" onclick="setTag('${tag}')">${tag}</button>`).join('');
+  renderCards(d.sectors);
+}
+
+function renderCards(sectors) {
+  const list = activeTag === '전체' ? sectors : sectors.filter(s => s.tag === activeTag);
+  document.getElementById('sectorList').innerHTML = list.map(s => {
+    const tc = TAG_COLORS[s.tag] || {bg:'#f0efeb',txt:'#4a4844'};
+    const isUp = s.ytd >= 0;
+    const sign = isUp ? '+' : '';
+    return `<a class="scard" href="${s.gf}" target="_blank">
+      <div class="scard-top">
+        <div class="scard-left">
+          <div class="name">${s.name}</div>
+          <div class="en">${s.en}</div>
+        </div>
+        <div class="scard-right">
+          <div class="ytd ${isUp?'up':'dn'}">${sign}${s.ytd.toFixed(1)}%</div>
+        </div>
+      </div>
+      <div class="etf-badge-row">
+        <span class="badge" style="background:${tc.bg};color:${tc.txt}">${s.tag}</span>
+        <span class="etf-tag">${s.etf}</span>
+      </div>
+      <div class="scard-desc">${s.desc}</div>
+      <div class="scard-stocks">대표 종목: ${s.stocks}</div>
+      <div class="scard-footer">Google Finance에서 실시간 시세 보기 →</div>
+    </a>`;
+  }).join('');
+}
+
+function renderChart(sectors) {
+  const sorted = [...sectors].sort((a,b) => b.ytd - a.ytd);
+  if (barChart) barChart.destroy();
+  const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const tickColor = isDark ? '#98989d' : '#6e6e73';
+  barChart = new Chart(document.getElementById('bc'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(s => s.name),
+      datasets: [{
+        label: 'YTD (%)',
+        data: sorted.map(s => parseFloat(s.ytd.toFixed(1))),
+        backgroundColor: sorted.map(s => s.ytd >= 0 ? 'rgba(0,184,122,0.75)' : 'rgba(240,68,82,0.75)'),
+        borderWidth: 0,
+        borderRadius: 5,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => (ctx.parsed.x > 0 ? '+' : '') + ctx.parsed.x.toFixed(1) + '%' } }
+      },
+      scales: {
+        x: {
+          grid: { color: gridColor },
+          ticks: { color: tickColor, font: { size: 11 }, callback: v => (v > 0 ? '+' : '') + v + '%' }
+        },
+        y: {
+          ticks: { color: tickColor, font: { size: 11 } },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+let loadedAt = null;
+
+function fmtTs(d) {
+  const pad = n => String(n).padStart(2, '0');
+  const days = ['일','월','화','수','목','금','토'];
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} (${days[d.getDay()]}) `
+       + `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function updateTs() {
+  const el = document.getElementById('tsText');
+  if (!loadedAt) { el.innerHTML = '데이터 로드 중...'; return; }
+  const now = new Date();
+  const diffSec = Math.floor((now - loadedAt) / 1000);
+  let ago;
+  if (diffSec < 60) ago = `${diffSec}초 전`;
+  else if (diffSec < 3600) ago = `${Math.floor(diffSec/60)}분 전`;
+  else ago = `${Math.floor(diffSec/3600)}시간 전`;
+  el.innerHTML = `<strong>${fmtTs(loadedAt)}</strong> 기준 &nbsp;·&nbsp; ${ago} 조회`;
+}
+
+function refreshTs() {
+  loadedAt = new Date();
+  updateTs();
+  render();
+}
+
+render();
+loadedAt = new Date();
+updateTs();
+setInterval(updateTs, 30000);
+</script>
+</body>
+</html>
